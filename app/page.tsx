@@ -56,7 +56,7 @@ const experiences: Experience[] = [
     role: 'Student Teaching Assistant - Data Structures & Algorithms',
     company: 'ABES Engineering College',
     location: 'Ghaziabad, Uttar Pradesh',
-    period: 'July 2026 - Present',
+    period: 'July 2026 - Nov 2026',
     bullets: [
       'Mentored 100+ students in Data Structures & Algorithms (DSA) problem-solving sessions covering arrays, trees, graphs, and dynamic programming.',
       'Debugged and reviewed student-submitted C++ solutions in real time, identifying logical errors and guiding students toward correct, optimized implementations.',
