@@ -55,13 +55,13 @@ const HEADLINES: Segment[][] = [
 function getStyleClass(style: Segment['style']): string {
   switch (style) {
     case 'bold':
-      return 'font-[500] text-text-primary'
+      return 'font-sans font-bold tracking-[-0.03em] text-text-primary'
     case 'italic':
-      return 'italic font-[400] text-text-secondary'
+      return 'font-sans italic font-medium tracking-[-0.02em] text-text-muted'
     case 'mono':
-      return 'font-mono text-[85%] text-text-primary'
+      return 'font-mono font-medium text-[84%] tracking-tight text-text-primary'
     case 'normal':
-      return 'font-[400] text-text-secondary'
+      return 'font-sans font-semibold tracking-[-0.02em] text-text-secondary'
   }
 }
 
@@ -119,13 +119,12 @@ export default function HeroHeadline() {
   }
 
   return (
-    <h1 className="text-[24px] sm:text-[30px] leading-tight mb-5 h-[36px] sm:h-[44px]">
+    <h1 className="font-sans text-[24px] sm:text-[28px] leading-[1.2] tracking-[-0.03em] mb-5 min-h-[34px] sm:min-h-[40px]">
       {renderVisible()}
       <span
-        className="inline-block w-[2px] h-[1em] bg-text-primary align-middle ml-[1px]"
+        className="inline-block w-[2px] h-[0.95em] bg-text-primary align-middle ml-[2px]"
         style={{ animation: 'blink 1s step-end infinite' }}
       />
-      <style>{`@keyframes blink { 50% { opacity: 0; } }`}</style>
     </h1>
   )
 }

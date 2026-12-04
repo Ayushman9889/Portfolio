@@ -1,52 +1,47 @@
 'use client'
-import { ExternalLink } from 'lucide-react'
+import type { Project } from '../lib/types'
 
 interface ProjectRowProps {
-  project: {
-    id: string
-    initial: string
-    name: string
-    month: string
-    year: string
-    description: string
-    live: string
-  }
+  project: Pick<Project, 'id' | 'initial' | 'name' | 'month' | 'year' | 'description' | 'live'>
   onClick: () => void
+}
+
+function formatHost(url: string): string {
+  return url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 }
 
 export default function ProjectRow({ project, onClick }: ProjectRowProps) {
   return (
     <div
-      className="grid gap-x-4 py-[18px] border-b border-border-subtle cursor-pointer group
-        grid-cols-[32px_1fr_36px] sm:[grid-template-columns:32px_1fr_45%_36px]"
+      className="bg-surface hover:bg-surface-hover border border-transparent hover:border-border-subtle rounded-[10px] p-5 transition-colors cursor-pointer group"
       onClick={onClick}
     >
-      {/* Icon — col 1 */}
-      <div className="w-8 h-8 rounded-[5px] bg-icon-bg flex items-center justify-center mt-[2px]">
-        <span className="text-[11px] text-text-dim font-[500]">{project.initial}</span>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-sans text-[15px] font-bold tracking-[-0.02em] text-text-primary">
+          {project.name}
+        </h3>
+        <span className="text-[11.5px] text-text-dim bg-pill-bg border border-border-subtle rounded-[5px] px-2 py-[2px] shrink-0">
+          {project.month} {project.year}
+        </span>
       </div>
 
-      {/* Name + date — col 2 */}
-      <div>
-        <p className="text-[14px] font-[500] text-text-primary">{project.name}</p>
-        <p className="text-[13px] text-text-dim mt-[2px]">{project.month} · {project.year}</p>
-        {/* Description inline under name on mobile only */}
-        <p className="sm:hidden text-[13px] text-text-muted leading-[1.6] mt-[6px]">
-          {project.description}
-        </p>
-      </div>
-
-      {/* Description — col 3 on desktop, hidden on mobile */}
-      <p className="hidden sm:block text-[14px] text-text-muted leading-[1.6]">
+      <p className="text-[13px] text-text-secondary leading-[1.65] mt-2">
         {project.description}
       </p>
 
-      {/* Arrow + link — col 4 on desktop, col 3 on mobile */}
-      <div className="flex flex-col items-center gap-2 pt-[2px] row-start-1 col-start-3 sm:col-start-4">
-        <span className="text-[17px] text-text-dimmer group-hover:text-text-secondary transition-colors">→</span>
-        <a href={project.live} target="_blank" rel="noreferrer" onClick={(e) => { e.stopPropagation() }}>
-          <ExternalLink className="w-4 h-4 text-text-dimmer group-hover:text-text-secondary transition-colors" />
+      <div className="flex items-center justify-between gap-4 mt-3.5">
+        <a
+          href={project.live}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="text-[12.5px] text-text-primary hover:underline underline-offset-[3px] transition-colors"
+        >
+          {formatHost(project.live)} →
         </a>
+        <span className="text-[12px] text-text-dim group-hover:text-text-primary transition-colors">
+          Details →
+        </span>
       </div>
     </div>
   )

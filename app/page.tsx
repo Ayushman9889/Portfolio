@@ -1,12 +1,13 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { Github, Linkedin, Mail } from 'lucide-react'
+import Image from 'next/image'
+import { Github, Linkedin } from 'lucide-react'
 import ProjectRow from '../components/ProjectRow'
 import ProjectPanel from '../components/ProjectPanel'
 import ExperienceRow from '../components/ExperienceRow'
 import SkillBox from '../components/SkillBox'
-import HeroTerminal from '../components/HeroTerminal'
 import HeroText from '../components/HeroText'
+import FooterCat from '../components/FooterCat'
 import type { Project, Experience } from '../lib/types'
 
 
@@ -73,10 +74,113 @@ const achievements = [
   { platform: 'HackerRank', sublabel: 'C++', stat: '5★', badge: 'Badge Earned', profileUrl: 'https://www.hackerrank.com/profile/ayushmanjaiswal1' },
 ]
 
+const NAV_SECTIONS = [
+  { id: 'intro', label: 'Intro' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'work', label: 'Work' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'achievements', label: 'Achievements' },
+  { id: 'education', label: 'Education' },
+] as const
+
 export default function Home() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<string>('intro')
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [copied, setCopied] = useState(false)
   const typed = useRef('')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const progressBarRef = useRef<HTMLDivElement>(null)
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('ayushmanjaiswal199@gmail.com')
+    } catch {
+      const el = document.createElement('textarea')
+      el.value = 'ayushmanjaiswal199@gmail.com'
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand('copy')
+      document.body.removeChild(el)
+    }
+    setCopied(true)
+    if (copyTimer.current) clearTimeout(copyTimer.current)
+    copyTimer.current = setTimeout(() => setCopied(false), 2000)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current)
+    }
+  }, [])
+
+  const openProject = (project: Project) => {
+    setSelectedProject(project)
+    setPanelOpen(true)
+  }
+
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light'
+    setTheme(next)
+    if (next === 'dark') {
+      document.documentElement.dataset.theme = 'dark'
+    } else {
+      delete document.documentElement.dataset.theme
+    }
+    try {
+      localStorage.setItem('portfolio-theme', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      try {
+        const saved = localStorage.getItem('portfolio-theme')
+        if (saved === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          setTheme('dark')
+        }
+      } catch {
+        // ignore storage errors
+      }
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  useEffect(() => {
+    const updateActive = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight
+      const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`
+      }
+
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40
+      if (atBottom) {
+        setActiveSection(NAV_SECTIONS[NAV_SECTIONS.length - 1].id)
+        return
+      }
+
+      let current: string = NAV_SECTIONS[0].id
+      for (const sec of NAV_SECTIONS) {
+        const el = document.getElementById(sec.id)
+        if (!el) continue
+        if (el.getBoundingClientRect().top <= 160) {
+          current = sec.id
+        }
+      }
+      setActiveSection(current)
+    }
+
+    updateActive()
+    window.addEventListener('scroll', updateActive, { passive: true })
+    return () => window.removeEventListener('scroll', updateActive)
+  }, [])
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -101,159 +205,286 @@ export default function Home() {
   }, [])
 
   return (
-    <main className="w-full min-h-screen bg-page">
+    <main className="w-full min-h-screen bg-page relative">
 
-      <div className="max-w-content mx-auto px-5 sm:px-6 md:px-10 py-16">
+      {/* Ultra-thin scroll progress hairline */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[1.5px] z-50 pointer-events-none"
+      >
+        <div
+          ref={progressBarRef}
+          className="h-full w-full origin-left bg-text-primary transition-transform duration-75 ease-out"
+          style={{ transform: 'scaleX(0)' }}
+        />
+      </div>
 
-        <div className="mb-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[15px] font-[500] text-text-primary">Ayushman</span>
-            <span className="w-[6px] h-[6px] rounded-full bg-[#3a8a3a]" />
-          </div>
-          <p className="text-[13px] text-text-dim">
-            Full Stack Developer · Ghaziabad, UP · Open to Work
-          </p>
+      {/* Fixed top-left scroll-spy navigation (desktop) */}
+      <aside
+        aria-label="Section navigation"
+        className="hidden lg:flex flex-col fixed top-16 left-8 xl:left-14 w-[152px] z-30"
+      >
+        <nav className="flex flex-col gap-1.5">
+          {NAV_SECTIONS.map((sec) => {
+            const isActive = activeSection === sec.id
+            return (
+              <a
+                key={sec.id}
+                href={`#${sec.id}`}
+                className={`flex items-center gap-1.5 text-[12.5px] transition-colors ${
+                  isActive
+                    ? 'text-text-primary font-medium'
+                    : 'text-text-dim hover:text-text-primary'
+                }`}
+              >
+                <span className="w-2.5 text-[9px] leading-none text-text-primary">
+                  {isActive ? '▸' : ''}
+                </span>
+                <span>{sec.label}</span>
+              </a>
+            )
+          })}
+        </nav>
+      </aside>
 
-          <div className="flex items-center justify-between mt-3">
-            <div className="flex items-center gap-[14px]">
-              <a href="https://github.com/Ayushman9889" target="_blank" rel="noreferrer">
-                <Github size={15} className="text-text-dimmer hover:text-text-secondary transition-colors" />
-              </a>
-              <a href="https://linkedin.com/in/ayushman-jaiswal-06847228a" target="_blank" rel="noreferrer">
-                <Linkedin size={15} className="text-text-dimmer hover:text-text-secondary transition-colors" />
-              </a>
-              <a href="mailto:ayushmanjaiswal199@gmail.com">
-                <Mail size={15} className="text-text-dimmer hover:text-text-secondary transition-colors" />
-              </a>
+      {/* Fixed top-right theme toggle (desktop, mirrors left nav) */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        className="hidden lg:inline-flex fixed top-16 right-8 xl:right-14 z-30 items-center gap-1.5 rounded-full bg-surface border border-border-tag hover:border-text-dim px-3 py-1 text-[12px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+      >
+        <span className="text-[12px] leading-none">◐</span>
+        <span>{theme === 'light' ? 'Ink' : 'Paper'}</span>
+      </button>
+
+      <div className="max-w-content mx-auto px-5 sm:px-6 md:px-10 py-14 sm:py-16">
+
+        <header className="pb-5 border-b border-border-subtle space-y-3 lg:space-y-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-sans text-[14px] font-semibold tracking-[-0.02em] text-text-primary">
+                Ayushman
+              </span>
+              <span className="w-[6px] h-[6px] rounded-full bg-[#3a8a3a]" title="Open to Work" />
+              <span className="text-[12px] text-text-dim hidden sm:inline">
+                · Ghaziabad, UP · Open to Work
+              </span>
             </div>
-            <a
-              href="/resume.pdf"
-              target="_blank"
-              rel="noreferrer"
-              className="text-[12px] text-text-dimmer hover:text-text-secondary transition-colors"
-            >
-              type <span className="font-[500] text-text-dim">resume</span> anywhere ↗
-            </a>
+            <div className="flex items-center gap-2.5">
+              <a
+                href="/resume.pdf"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[12px] text-text-dim hover:text-text-primary transition-colors"
+              >
+                type <span className="font-medium text-text-primary underline underline-offset-[3px]">resume</span> anywhere ↗
+              </a>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+                className="inline-flex lg:hidden items-center gap-1 rounded-full bg-surface border border-border-tag px-2.5 py-[2px] text-[11.5px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+              >
+                <span>◐</span>
+                <span>{theme === 'light' ? 'Ink' : 'Paper'}</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="border-b border-border-subtle my-6" />
+          <nav aria-label="Mobile section navigation" className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-text-dim">
+            {NAV_SECTIONS.map((sec) => (
+              <a
+                key={sec.id}
+                href={`#${sec.id}`}
+                className={`transition-colors ${
+                  activeSection === sec.id
+                    ? 'text-text-primary font-medium'
+                    : 'hover:text-text-primary'
+                }`}
+              >
+                {sec.label}
+              </a>
+            ))}
+          </nav>
+        </header>
 
-        <section className="mb-[50px]">
+        <section id="intro" className="pt-8 mb-[52px]">
+          <div className="w-[92px] h-[92px] rounded-full overflow-hidden border border-border-subtle bg-surface mb-6">
+            <Image
+              src="/avatar.png"
+              alt="Ayushman"
+              width={184}
+              height={184}
+              priority
+              className="w-full h-full object-cover"
+            />
+          </div>
+
           <HeroText />
-          <div className="text-[15px] text-text-secondary leading-[1.8] space-y-[14px]">
+
+          <div className="text-[13.5px] text-text-secondary leading-[1.8] space-y-[14px]">
             <p>
-              I&apos;m a <em className="italic">full-stack developer</em> passionate about building
-              end-to-end digital products. I enjoy taking ideas from{' '}
-              <strong className="font-[500] text-text-primary">design to code</strong> and into
-              the hands of users. Currently in my{' '}
-              <strong className="font-[500] text-text-primary">4th year of B.Tech CSE</strong>.
+              I&apos;m a <span className="text-text-primary font-medium">full-stack developer</span> passionate
+              about building end-to-end digital products. I enjoy taking ideas from{' '}
+              <span className="text-text-primary font-medium">design to code</span> and into the hands of
+              users. Currently in my{' '}
+              <span className="text-text-primary font-medium">4th year of B.Tech CSE</span>.
             </p>
             <p>
               My most recent adventure was building{' '}
               <button
                 type="button"
-                onClick={() => setSelectedProject(projects[0])}
-                className="underline underline-offset-[3px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                onClick={() => openProject(projects[0])}
+                className="underline underline-offset-[3px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
               >
                 Cook-With-Zavo
-              </button>{' '}
+              </button>
               . I&apos;m now looking for my next challenge.
             </p>
           </div>
 
-          <HeroTerminal />
+          <div className="flex items-center justify-between mt-6">
+            <button
+              type="button"
+              onClick={copyEmail}
+              title="Copy ayushmanjaiswal199@gmail.com"
+              className="text-[13px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <span className="text-[#3a8a3a] font-medium">Copied ✓ (ayushmanjaiswal199@gmail.com)</span>
+              ) : (
+                'Get in touch →'
+              )}
+            </button>
+            <div className="flex items-center gap-[14px]">
+              <a
+                href="https://github.com/Ayushman9889"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub"
+              >
+                <Github size={15} className="text-text-dim hover:text-text-primary transition-colors" />
+              </a>
+              <a
+                href="https://linkedin.com/in/ayushman-jaiswal-06847228a"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="LinkedIn"
+              >
+                <Linkedin size={15} className="text-text-dim hover:text-text-primary transition-colors" />
+              </a>
+            </div>
+          </div>
         </section>
 
-        <section id="experience" className="mb-[50px]">
-          <p className="text-[15px] font-[500] text-text-primary mb-6">Experience</p>
+        <section id="experience" className="mb-[52px]">
+          <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary mb-5">
+            Experience
+          </h2>
           {experiences.map((exp) => (
             <ExperienceRow key={exp.id} experience={exp} />
           ))}
         </section>
 
-        <section id="work" className="mb-[50px]">
-          <p className="text-[15px] font-[500] text-text-primary mb-6">Work &amp; Projects</p>
-          {projects.map((project) => (
-            <ProjectRow key={project.id} project={project} onClick={() => setSelectedProject(project)} />
-          ))}
+        <section id="work" className="mb-[52px]">
+          <div className="flex items-baseline justify-between mb-5">
+            <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary">
+              Work &amp; Projects
+            </h2>
+            <a
+              href="https://github.com/Ayushman9889"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[12px] text-text-dim hover:text-text-primary transition-colors"
+            >
+              See all
+            </a>
+          </div>
+          <div className="space-y-3.5">
+            {projects.map((project) => (
+              <ProjectRow key={project.id} project={project} onClick={() => openProject(project)} />
+            ))}
+          </div>
         </section>
 
-        <section id="skills" className="mb-[50px]">
-          <p className="text-[15px] font-[500] text-text-primary mb-6">Skills</p>
-          <p className="text-[15px] text-text-secondary leading-[1.8] mb-5">
+        <section id="skills" className="mb-[52px]">
+          <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary mb-4">
+            Skills
+          </h2>
+          <p className="text-[13.5px] text-text-secondary leading-[1.8] mb-5">
             In pursuit of <em className="italic">infinite learning</em>, I went from solving DSA problems in
             competitive programming to{' '}
-            <strong className="font-[500] text-text-primary">building full-stack applications</strong>{' '}
+            <span className="text-text-primary font-medium">building full-stack applications</span>{' '}
             with AI integrations,{' '}
-            <strong className="font-[500] text-text-primary">designing polished UIs</strong>, and
+            <span className="text-text-primary font-medium">designing polished UIs</span>, and
             shipping production-ready products with auth, CDN, CMS, and serverless infrastructure.
           </p>
           <SkillBox />
         </section>
 
-        <section id="achievements" className="mb-[50px]">
-          <p className="text-[15px] font-[500] text-text-primary mb-6">Achievements</p>
-          {achievements.map((item, i) => (
-            <div
-              key={i}
-              className="grid grid-cols-[1fr_auto] gap-y-[2px] py-[16px] border-b border-border-subtle items-start sm:grid-cols-[180px_1fr_auto]"
-            >
-              <div>
-                <div className="flex items-center gap-[5px]">
-                  <p className="text-[14px] font-[500] text-text-primary">{item.platform}</p>
-                  {item.profileUrl && (
-                    <a
-                      href={item.profileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${item.platform} profile`}
-                      className="text-text-dim hover:text-text-secondary transition-colors mt-[1px]"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="11"
-                        height="11"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                        <polyline points="15 3 21 3 21 9" />
-                        <line x1="10" y1="14" x2="21" y2="3" />
-                      </svg>
-                    </a>
-                  )}
+        <section id="achievements" className="mb-[52px]">
+          <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary mb-4">
+            Achievements
+          </h2>
+          <div className="border-t border-border-subtle">
+            {achievements.map((item, i) => (
+              <a
+                key={i}
+                href={item.profileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group grid grid-cols-[1fr_auto] sm:grid-cols-[185px_1fr_auto] items-center gap-x-4 py-4 border-b border-border-subtle transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-sans text-[14px] font-semibold tracking-[-0.01em] text-text-primary group-hover:underline underline-offset-[3px]">
+                      {item.platform}
+                    </span>
+                    <span className="text-[12px] text-text-dim group-hover:text-text-primary group-hover:translate-x-[1px] group-hover:-translate-y-[1px] transition-all">
+                      ↗
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-text-dim mt-[2px]">{item.sublabel}</p>
+                  <p className="sm:hidden text-[12.5px] font-medium text-text-primary mt-[3px]">
+                    {item.stat}
+                  </p>
                 </div>
-                <p className="text-[13px] text-text-dim mt-[2px]">{item.sublabel}</p>
-                <p className="text-[14px] text-text-secondary mt-[2px] sm:hidden">{item.stat}</p>
-              </div>
-              <p className="hidden sm:block text-[14px] text-text-secondary">{item.stat}</p>
-              <span className="text-[12px] text-text-dim border border-border-tag rounded-full px-3 py-[3px] self-start">
-                {item.badge}
-              </span>
-            </div>
-          ))}
+
+                <p className="hidden sm:block text-[13px] font-medium text-text-primary">
+                  {item.stat}
+                </p>
+
+                <span className="text-[11.5px] text-text-muted bg-surface border border-border-tag rounded-full px-3 py-[3px] whitespace-nowrap justify-self-end group-hover:border-text-dim transition-colors">
+                  {item.badge}
+                </span>
+              </a>
+            ))}
+          </div>
         </section>
 
-        <section id="education" className="mb-[50px]">
-          <p className="text-[15px] font-[500] text-text-primary mb-5">Education</p>
-          <p className="text-[15px] text-text-secondary leading-[1.8]">
-            I&apos;m an undergraduate at ABES Engineering College, Ghaziabad (B.Tech CSE, 2023-2027), maintaining a CGPA of 8.1/10. My foundation spans Data Structures &amp; Algorithms, OOP, DBMS, Operating Systems, and Computer Networks — the building blocks I apply every time I ship something real.
+        <section id="education" className="mb-[52px]">
+          <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary mb-4">
+            Education
+          </h2>
+          <p className="text-[13.5px] text-text-secondary leading-[1.8]">
+            I&apos;m an undergraduate at ABES Engineering College, Ghaziabad (B.Tech CSE, 2023-2027),
+            maintaining a CGPA of 8.1/10. My foundation spans Data Structures &amp; Algorithms, OOP,
+            DBMS, Operating Systems, and Computer Networks — the building blocks I apply every time I
+            ship something real.
           </p>
         </section>
 
-        <section className="mb-[50px]">
-          <p className="text-[15px] font-[500] text-text-primary mb-5">What&apos;s next</p>
-          <p className="text-[15px] text-text-secondary leading-[1.8] mb-4">
+        <section className="mb-[36px] pt-6 border-t border-border-subtle">
+          <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary mb-4">
+            What&apos;s next
+          </h2>
+          <p className="text-[13.5px] text-text-secondary leading-[1.8] mb-5">
             If any of the work I&apos;ve built resonates with you or something you&apos;re building,
             then{' '}
             <a
               href="mailto:ayushmanjaiswal199@gmail.com"
-              className="underline underline-offset-[3px] text-text-primary"
+              className="underline underline-offset-[3px] text-text-primary hover:text-text-muted transition-colors"
             >
               let&apos;s connect!
             </a>{' '}
@@ -261,22 +492,46 @@ export default function Home() {
             full-stack development or AI-integrated products.
           </p>
 
-          <div className="flex items-center gap-[14px] mt-5">
-            <a href="https://github.com/Ayushman9889" target="_blank" rel="noreferrer">
-              <Github size={15} className="text-text-dimmer hover:text-text-secondary transition-colors cursor-pointer" />
-            </a>
-            <a href="https://linkedin.com/in/ayushman-jaiswal-06847228a" target="_blank" rel="noreferrer">
-              <Linkedin size={15} className="text-text-dimmer hover:text-text-secondary transition-colors cursor-pointer" />
-            </a>
-            <a href="mailto:ayushmanjaiswal199@gmail.com">
-              <Mail size={15} className="text-text-dimmer hover:text-text-secondary transition-colors cursor-pointer" />
-            </a>
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={copyEmail}
+              title="Copy ayushmanjaiswal199@gmail.com"
+              className="text-[13px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <span className="text-[#3a8a3a] font-medium">Copied ✓ (ayushmanjaiswal199@gmail.com)</span>
+              ) : (
+                'Get in touch →'
+              )}
+            </button>
+            <div className="flex items-center gap-[14px]">
+              <a href="https://github.com/Ayushman9889" target="_blank" rel="noreferrer" aria-label="GitHub">
+                <Github size={15} className="text-text-dim hover:text-text-primary transition-colors" />
+              </a>
+              <a
+                href="https://linkedin.com/in/ayushman-jaiswal-06847228a"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="LinkedIn"
+              >
+                <Linkedin size={15} className="text-text-dim hover:text-text-primary transition-colors" />
+              </a>
+            </div>
           </div>
         </section>
 
+        <FooterCat />
+
       </div>
 
-      <ProjectPanel project={selectedProject} open={!!selectedProject} close={() => setSelectedProject(null)} />
+      <ProjectPanel
+        project={selectedProject}
+        projects={projects}
+        open={panelOpen}
+        onSelect={setSelectedProject}
+        close={() => setPanelOpen(false)}
+      />
     </main>
   )
 }

@@ -1,267 +1,196 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const SKILLS = [
-  'React.js', 'Next.js', 'Node.js', 'Express.js', 'TypeScript',
-  'JavaScript', 'C++', 'MongoDB', 'PostgreSQL', 'Tailwind CSS',
-  'Shadcn UI', 'REST APIs', 'Google Gemini API', 'AWS', 'Vercel',
-  'Cloudinary', 'Clerk', 'JWT Auth', 'Arcjet', 'Strapi CMS',
-  'Git / GitHub', 'System Design', 'DSA',
-  "Something that isn't here but you want to talk about",
+type SkillCategory = {
+  id: string
+  title: string
+  skills: string[]
+}
+
+const CATEGORIES: SkillCategory[] = [
+  {
+    id: 'languages',
+    title: 'Languages',
+    skills: ['JavaScript (ES6+)', 'TypeScript', 'C++', 'SQL'],
+  },
+  {
+    id: 'frontend',
+    title: 'Frontend',
+    skills: ['React.js', 'Next.js', 'Tailwind CSS', 'Shadcn UI', 'Radix UI', 'HTML5', 'CSS3'],
+  },
+  {
+    id: 'backend',
+    title: 'Backend',
+    skills: ['Node.js', 'Express.js', 'RESTful API Design', 'JWT Authentication', 'Clerk', 'Arcjet'],
+  },
+  {
+    id: 'databases',
+    title: 'Databases',
+    skills: ['MongoDB', 'PostgreSQL', 'OracleDB', 'Strapi CMS'],
+  },
+  {
+    id: 'tools-cloud',
+    title: 'Tools & Cloud',
+    skills: ['Git', 'GitHub', 'Postman', 'AWS', 'Vercel', 'Cloudinary', 'Google Gemini API', 'VS Code'],
+  },
 ]
 
-type Tag = {
-  id: number
-  label: string
-  x: number
-  y: number
-  vx: number
-  vy: number
-  rotation: number
-  width: number
-  height: number
-  wide: boolean
-  highlighted: boolean
-  dragging: boolean
-}
-
-function tagSize(label: string): { width: number; height: number; wide: boolean } {
-  const wide = label.length > 28
-  if (wide) return { width: 148, height: 54, wide: true }
-  return { width: Math.max(72, label.length * 7.2 + 26), height: 28, wide: false }
-}
-
-function createTags(width: number, height: number): Tag[] {
-  return SKILLS.map((label, i) => {
-    const { width: tw, height: th, wide } = tagSize(label)
-
-    return {
-      id: i,
-      label,
-      x: 12 + Math.random() * (width - tw - 24),
-      y: 12 + Math.random() * (height - th - 24),
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: (Math.random() - 0.5) * 0.3,
-      rotation: (Math.random() - 0.5) * 16,
-      width: tw,
-      height: th,
-      wide,
-      highlighted: false,
-      dragging: false,
-    }
-  })
-}
-
 export default function SkillBox() {
-  const boxRef = useRef<HTMLDivElement>(null)
-  const [tags, setTags] = useState<Tag[]>([])
-  const mousePos = useRef({ x: -999, y: -999 })
-  const animRef = useRef<number>(undefined)
-  const draggingId = useRef<number | null>(null)
-  const dragOffset = useRef({ x: 0, y: 0 })
+  const [activeIdx, setActiveIdx] = useState(0)
+  const [hoveredSkillIdx, setHoveredSkillIdx] = useState<number | null>(null)
+  const [threadState, setThreadState] = useState<{ categoryId: string; paths: string[] }>({
+    categoryId: CATEGORIES[0].id,
+    paths: [],
+  })
 
-  const resetTags = useCallback(() => {
-    const box = boxRef.current
-    if (!box) return
-    setTags(createTags(box.clientWidth, box.clientHeight))
-  }, [])
+  const containerRef = useRef<HTMLDivElement>(null)
+  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const skillRefs = useRef<(HTMLSpanElement | null)[]>([])
+
+  const activeCategory = CATEGORIES[activeIdx]
+
+  const measurePaths = useCallback(() => {
+    const container = containerRef.current
+    const activeNode = nodeRefs.current[activeIdx]
+    if (!container || !activeNode) return
+
+    const cRect = container.getBoundingClientRect()
+    const nRect = activeNode.getBoundingClientRect()
+    const x1 = nRect.right - cRect.left
+    const y1 = nRect.top - cRect.top + nRect.height / 2
+
+    const nextPaths: string[] = []
+    for (let idx = 0; idx < activeCategory.skills.length; idx++) {
+      const sEl = skillRefs.current[idx]
+      if (!sEl) continue
+      const sRect = sEl.getBoundingClientRect()
+      const x2 = sRect.left - cRect.left
+      const y2 = sRect.top - cRect.top + sRect.height / 2
+      const dx = Math.max(24, x2 - x1)
+      nextPaths.push(
+        `M ${x1} ${y1} C ${x1 + dx * 0.55} ${y1}, ${x1 + dx * 0.45} ${y2}, ${x2} ${y2}`,
+      )
+    }
+
+    setThreadState({ categoryId: activeCategory.id, paths: nextPaths })
+  }, [activeIdx, activeCategory.id, activeCategory.skills.length])
 
   useEffect(() => {
-    const box = boxRef.current!
-    setTags(createTags(box.clientWidth, box.clientHeight))
-
-    function loop() {
-      const W = box.clientWidth
-      const H = box.clientHeight
-
-      setTags((prev) =>
-        prev.map((tag) => {
-          if (tag.dragging) return tag
-
-          let { x, y, vx, vy } = tag
-          x += vx
-          y += vy
-          vx *= 0.99
-          vy *= 0.99
-
-          if (x < 8) {
-            x = 8
-            vx = Math.abs(vx) * 0.5
-          }
-          if (y < 8) {
-            y = 8
-            vy = Math.abs(vy) * 0.5
-          }
-          if (x > W - tag.width - 8) {
-            x = W - tag.width - 8
-            vx = -Math.abs(vx) * 0.5
-          }
-          if (y > H - tag.height - 8) {
-            y = H - tag.height - 8
-            vy = -Math.abs(vy) * 0.5
-          }
-
-          const mx = mousePos.current.x
-          const my = mousePos.current.y
-          const cx = x + tag.width / 2
-          const cy = y + tag.height / 2
-          const dist = Math.sqrt((cx - mx) ** 2 + (cy - my) ** 2)
-          const highlighted = dist < 75
-
-          return { ...tag, x, y, vx, vy, highlighted }
-        }),
-      )
-
-      animRef.current = requestAnimationFrame(loop)
-    }
-
-    animRef.current = requestAnimationFrame(loop)
+    const raf = requestAnimationFrame(measurePaths)
+    const observer = new ResizeObserver(() => measurePaths())
+    if (containerRef.current) observer.observe(containerRef.current)
     return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current)
+      cancelAnimationFrame(raf)
+      observer.disconnect()
     }
-  }, [])
+  }, [measurePaths])
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!boxRef.current) return
-    const rect = boxRef.current.getBoundingClientRect()
-    mousePos.current = { x: e.clientX - rect.left, y: e.clientY - rect.top }
-
-    if (draggingId.current !== null) {
-      setTags((prev) =>
-        prev.map((t) =>
-          t.id === draggingId.current
-            ? {
-                ...t,
-                x: e.clientX - rect.left - dragOffset.current.x,
-                y: e.clientY - rect.top - dragOffset.current.y,
-              }
-            : t,
-        ),
-      )
-    }
+  const selectCategory = (idx: number) => {
+    if (idx === activeIdx) return
+    setHoveredSkillIdx(null)
+    setActiveIdx(idx)
   }
 
-  // Touch support
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!boxRef.current || draggingId.current === null) return
-    e.preventDefault()
-    const rect = boxRef.current.getBoundingClientRect()
-    const touch = e.touches[0]
-    mousePos.current = { x: touch.clientX - rect.left, y: touch.clientY - rect.top }
-    setTags((prev) =>
-      prev.map((t) =>
-        t.id === draggingId.current
-          ? {
-              ...t,
-              x: touch.clientX - rect.left - dragOffset.current.x,
-              y: touch.clientY - rect.top - dragOffset.current.y,
-            }
-          : t,
-      ),
-    )
-  }
-
-  const handleTouchStart = (e: React.TouchEvent, id: number, tagX: number, tagY: number) => {
-    if (!boxRef.current) return
-    const rect = boxRef.current.getBoundingClientRect()
-    const touch = e.touches[0]
-    draggingId.current = id
-    dragOffset.current = {
-      x: touch.clientX - rect.left - tagX,
-      y: touch.clientY - rect.top - tagY,
-    }
-    setTags((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, dragging: true, vx: 0, vy: 0 } : t)),
-    )
-  }
-
-  const handleMouseDown = (e: React.MouseEvent, id: number, tagX: number, tagY: number) => {
-    e.preventDefault()
-    if (!boxRef.current) return
-    draggingId.current = id
-    const rect = boxRef.current.getBoundingClientRect()
-    dragOffset.current = {
-      x: e.clientX - rect.left - tagX,
-      y: e.clientY - rect.top - tagY,
-    }
-    setTags((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, dragging: true, vx: 0, vy: 0 } : t)),
-    )
-  }
-
-  const handleMouseUp = () => {
-    if (draggingId.current !== null) {
-      setTags((prev) =>
-        prev.map((t) =>
-          t.id === draggingId.current
-            ? {
-                ...t,
-                dragging: false,
-                vx: (Math.random() - 0.5) * 0.4,
-                vy: (Math.random() - 0.5) * 0.4,
-              }
-            : t,
-        ),
-      )
-      draggingId.current = null
-    }
-  }
+  const visiblePaths = threadState.categoryId === activeCategory.id ? threadState.paths : []
 
   return (
-    <>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-[13px] font-[500] text-text-primary">I can help with ↘</span>
-        <button
-          type="button"
-          onClick={resetTags}
-          className="text-[17px] font-[500] text-text-dim hover:text-text-secondary transition-colors"
-        >
-          ↺
-        </button>
-        <span className="text-[13px] font-[500] text-text-primary">↙ You&apos;re looking for</span>
-      </div>
-
-      <div
-        ref={boxRef}
-        className="relative w-full h-[360px] sm:h-[290px] bg-page border border-border-subtle rounded-[8px] overflow-hidden"
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={() => {
-          mousePos.current = { x: -999, y: -999 }
-          handleMouseUp()
-        }}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleMouseUp}
+    <div
+      ref={containerRef}
+      className="relative w-full sm:min-h-[190px] py-2"
+    >
+      {/* Desktop SVG bezier threads */}
+      <svg
+        aria-hidden="true"
+        className="hidden sm:block pointer-events-none absolute inset-0 w-full h-full z-0"
       >
-        {tags.map((tag) => (
-          <span
-            key={tag.id}
-            onMouseDown={(e) => handleMouseDown(e, tag.id, tag.x, tag.y)}
-            onTouchStart={(e) => handleTouchStart(e, tag.id, tag.x, tag.y)}
-            className={`absolute select-none text-[12px] font-[400] border border-border-tag transition-colors duration-[120ms] ${
-              tag.wide
-                ? 'rounded-[8px] px-3 py-2 leading-[1.45] max-w-[148px]'
-                : 'rounded-full px-3 py-[5px]'
-            } ${tag.highlighted ? 'border-[#444] text-[#ccc]' : 'text-[#888]'}`}
-            style={{
-              left: tag.x,
-              top: tag.y,
-              width: tag.wide ? tag.width : undefined,
-              transform: `rotate(${tag.rotation}deg)`,
-              cursor: tag.dragging ? 'grabbing' : 'grab',
-              userSelect: 'none',
-              whiteSpace: tag.wide ? 'normal' : 'nowrap',
-              zIndex: tag.dragging ? 50 : 1,
-            }}
-          >
-            {tag.label}
-          </span>
-        ))}
+        {visiblePaths.map((d, idx) => {
+          const isSkillHovered = hoveredSkillIdx === idx
+          const isDimmed = hoveredSkillIdx !== null && !isSkillHovered
+          return (
+            <path
+              key={`${activeCategory.id}-${idx}`}
+              d={d}
+              pathLength={1}
+              fill="none"
+              stroke={isSkillHovered ? 'var(--color-text-primary)' : 'var(--color-border-tag)'}
+              strokeWidth={isSkillHovered ? 1.5 : 1.05}
+              strokeLinecap="round"
+              style={{
+                strokeDasharray: 1,
+                strokeDashoffset: 0,
+                opacity: isDimmed ? 0.3 : 1,
+                animation: `draw-thread 340ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 28}ms both`,
+                transition: 'stroke 150ms ease, stroke-width 150ms ease, opacity 150ms ease',
+              }}
+            />
+          )
+        })}
+      </svg>
 
-        <span className="absolute bottom-3 right-3 text-[11px] text-text-dimmer pointer-events-none">
-          · drag tags · hover to highlight
-        </span>
+      <div className="relative z-10 flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-12">
+        {/* Left column: Minimal borderless category labels */}
+        <div className="flex flex-wrap sm:flex-col gap-x-4 gap-y-1.5 sm:w-[145px] shrink-0">
+          {CATEGORIES.map((cat, idx) => {
+            const isActive = idx === activeIdx
+            return (
+              <button
+                key={cat.id}
+                ref={(el) => { nodeRefs.current[idx] = el }}
+                type="button"
+                onMouseEnter={() => selectCategory(idx)}
+                onFocus={() => selectCategory(idx)}
+                onClick={() => selectCategory(idx)}
+                className={`relative flex items-center gap-1.5 py-1 sm:pr-3 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
+                  isActive
+                    ? 'text-text-primary font-medium'
+                    : 'text-text-dim hover:text-text-primary'
+                }`}
+              >
+                <span className="w-2.5 text-[9px] leading-none text-text-primary">
+                  {isActive ? '▸' : ''}
+                </span>
+                <span>{cat.title}</span>
+
+                {/* Subtle right port dot on desktop */}
+                <span
+                  aria-hidden="true"
+                  className={`hidden sm:block absolute top-1/2 right-0 -translate-y-1/2 w-[5px] h-[5px] rounded-full transition-opacity ${
+                    isActive ? 'bg-text-primary opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Right column: Crisp pill badges */}
+        <div
+          key={activeCategory.id}
+          className="flex-1 flex flex-wrap items-start content-start gap-2 sm:pt-0.5"
+        >
+          {activeCategory.skills.map((skill, idx) => {
+            const isHovered = hoveredSkillIdx === idx
+            return (
+              <span
+                key={skill}
+                ref={(el) => { skillRefs.current[idx] = el }}
+                onMouseEnter={() => setHoveredSkillIdx(idx)}
+                onMouseLeave={() => setHoveredSkillIdx(null)}
+                style={{
+                  animation: `skill-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 30}ms both`,
+                }}
+                className={`relative rounded-full px-3 py-[5px] text-[12px] border transition-colors duration-150 cursor-default ${
+                  isHovered
+                    ? 'bg-page border-text-primary text-text-primary font-medium'
+                    : 'bg-surface border-border-tag text-text-secondary'
+                }`}
+              >
+                {skill}
+              </span>
+            )
+          })}
+        </div>
       </div>
-    </>
+    </div>
   )
 }

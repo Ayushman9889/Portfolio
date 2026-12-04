@@ -1,39 +1,132 @@
 @import "tailwindcss";
 
-@theme {
-  --color-page: #0b0d12;
-  --color-text-primary: #e8e6e1;
-  --color-text-secondary: #999;
-  --color-text-muted: #666;
-  --color-text-dim: #555;
-  --color-text-dimmer: #444;
-  --color-border-subtle: #1c1c1c;
-  --color-border-tag: #2c2c2c;
-  --color-icon-bg: #1a1a1a;
-  --color-skill-box: #0d0d0d;
-  --color-skill-border: #1e1e1e;
-  --color-panel-bg: #0f0f0f;
-  
-  --font-sans: 'Inter', sans-serif;
-  
+:root {
+  --theme-page: #faf9f6;
+  --theme-surface: #f2f1ed;
+  --theme-surface-hover: #eae8e2;
+  --theme-pill-bg: #faf9f6;
+  --theme-text-primary: #171717;
+  --theme-text-secondary: #4a4946;
+  --theme-text-muted: #666560;
+  --theme-text-dim: #787772;
+  --theme-text-dimmer: #9a9992;
+  --theme-border-subtle: #e5e4df;
+  --theme-border-tag: #dcdbd5;
+  --theme-icon-bg: #ebeae5;
+  --theme-skill-box: #f5f4f0;
+  --theme-skill-border: #e5e4df;
+  --theme-panel-bg: #faf9f6;
+  --theme-backdrop: rgba(23, 23, 23, 0.22);
+  --theme-selection-bg: #171717;
+  --theme-selection-fg: #faf9f6;
+  --theme-grain-opacity: 0.035;
+}
+
+:root[data-theme="dark"] {
+  --theme-page: #0b0d12;
+  --theme-surface: #13161e;
+  --theme-surface-hover: #1a1e28;
+  --theme-pill-bg: #171a23;
+  --theme-text-primary: #e8e6e1;
+  --theme-text-secondary: #a1a1aa;
+  --theme-text-muted: #84848d;
+  --theme-text-dim: #6b6b74;
+  --theme-text-dimmer: #52525b;
+  --theme-border-subtle: #1e212b;
+  --theme-border-tag: #2c303d;
+  --theme-icon-bg: #171a23;
+  --theme-skill-box: #0f1218;
+  --theme-skill-border: #1e212b;
+  --theme-panel-bg: #0f1218;
+  --theme-backdrop: rgba(0, 0, 0, 0.55);
+  --theme-selection-bg: #2a2d38;
+  --theme-selection-fg: #e8e6e1;
+  --theme-grain-opacity: 0.045;
+}
+
+@theme inline {
+  --color-page: var(--theme-page);
+  --color-surface: var(--theme-surface);
+  --color-surface-hover: var(--theme-surface-hover);
+  --color-pill-bg: var(--theme-pill-bg);
+  --color-text-primary: var(--theme-text-primary);
+  --color-text-secondary: var(--theme-text-secondary);
+  --color-text-muted: var(--theme-text-muted);
+  --color-text-dim: var(--theme-text-dim);
+  --color-text-dimmer: var(--theme-text-dimmer);
+  --color-border-subtle: var(--theme-border-subtle);
+  --color-border-tag: var(--theme-border-tag);
+  --color-icon-bg: var(--theme-icon-bg);
+  --color-skill-box: var(--theme-skill-box);
+  --color-skill-border: var(--theme-skill-border);
+  --color-panel-bg: var(--theme-panel-bg);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
   --max-width-content: 620px;
 }
 
 * { box-sizing: border-box; }
 
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 24px;
+}
+
 body {
   background-color: var(--color-page);
   color: var(--color-text-secondary);
   font-weight: 400;
-  font-size: 15px;
-  line-height: 1.8;
+  font-size: 13.5px;
+  line-height: 1.75;
+  transition: background-color 200ms ease, color 200ms ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: #2a2a2a;
-  color: var(--color-text-primary);
+  background: var(--theme-selection-bg);
+  color: var(--theme-selection-fg);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: var(--theme-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
 }
 
 ::-webkit-scrollbar { width: 0px; }
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes draw-thread {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes skill-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

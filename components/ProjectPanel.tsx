@@ -1,99 +1,195 @@
 'use client'
-import { Github, ExternalLink } from 'lucide-react'
+import { useEffect } from 'react'
+import { Github, ExternalLink, X } from 'lucide-react'
 import type { Project } from '../lib/types'
 
 interface ProjectPanelProps {
   project: Project | null
+  projects: Project[]
   open: boolean
+  onSelect: (project: Project) => void
   close: () => void
 }
 
-export default function ProjectPanel({ project, open, close }: ProjectPanelProps) {
-  if (!project) return null
+export default function ProjectPanel({
+  project,
+  projects,
+  open,
+  onSelect,
+  close,
+}: ProjectPanelProps) {
+  const currentIndex = project ? projects.findIndex((p) => p.id === project.id) : -1
+  const prevProject =
+    currentIndex >= 0 ? projects[(currentIndex - 1 + projects.length) % projects.length] : null
+  const nextProject =
+    currentIndex >= 0 ? projects[(currentIndex + 1) % projects.length] : null
+
+  useEffect(() => {
+    if (!open) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+      if (e.key === 'ArrowLeft' && prevProject && projects.length > 1) onSelect(prevProject)
+      if (e.key === 'ArrowRight' && nextProject && projects.length > 1) onSelect(nextProject)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, close, onSelect, prevProject, nextProject, projects.length])
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-300 ${
-        open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
-      style={{ backdropFilter: 'blur(4px)', background: 'rgba(11, 13, 18, 0.6)' }}
-      onClick={close}
+      aria-hidden={!open}
+      className={`fixed inset-0 z-50 ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}
     >
-      {/* Modal box */}
+      {/* Backdrop */}
       <div
-        className={`relative bg-page border border-border-subtle rounded-[10px] overflow-y-auto transition-all duration-300 w-[92%] max-w-[620px] max-h-[88vh]
-          ${open ? 'scale-100 translate-y-0 opacity-100' : 'scale-95 translate-y-4 opacity-0'}
-          sm:w-[80%] sm:max-w-[640px]
-        `}
-        onClick={(e) => e.stopPropagation()}
+        onClick={close}
+        className={`fixed inset-0 transition-opacity duration-300 ${
+          open ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{ backdropFilter: 'blur(3px)', background: 'var(--theme-backdrop)' }}
+      />
+
+      {/* Right-side slide-over drawer */}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={project?.name ?? 'Project details'}
+        className={`fixed top-0 right-0 h-full w-full sm:w-[500px] md:w-[540px] bg-panel-bg border-l border-border-subtle shadow-2xl flex flex-col transition-transform duration-300 ease-out ${
+          open ? 'translate-x-0' : 'translate-x-full'
+        }`}
       >
-        <div className="px-6 sm:px-10 py-8 sm:py-10 relative">
-          <button
-            type="button"
-            onClick={close}
-            className="absolute top-5 right-5 text-[23px] text-text-dimmer hover:text-text-secondary transition-colors leading-none"
-          >
-            ×
-          </button>
-
-          <div className="w-10 h-10 rounded-[5px] bg-icon-bg flex items-center justify-center">
-            <span className="text-[13px] text-text-dim font-[500]">{project.initial}</span>
-          </div>
-
-          <h2 className="text-[20px] sm:text-[22px] font-[400] text-text-primary mt-4">{project.name}</h2>
-          <p className="text-[13px] text-text-dim mt-1">
-            {project.month} · {project.year}
-          </p>
-
-          <div className="border-t border-border-subtle my-6" />
-
-          <p className="text-[14px] text-text-secondary leading-[1.75]">{project.description}</p>
-
-          <p className="text-[15px] font-[500] text-text-primary mt-8 mb-3">The work</p>
-          <ul className="space-y-3">
-            {project.bullets.map((bullet, i) => (
-              <li key={i} className="flex gap-3 text-[14px] text-text-secondary leading-[1.6]">
-                <span className="text-text-dim mt-[1px] shrink-0">→</span>
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-wrap gap-2 mt-7">
-            {project.tech.map((t) => (
-              <span
-                key={t}
-                className="text-[12px] text-[#888] border border-border-tag rounded-full px-3 py-[4px]"
-              >
-                {t}
+        {project && (
+          <>
+            {/* Sticky drawer header */}
+            <div className="flex items-center justify-between px-6 sm:px-8 py-4 border-b border-border-subtle shrink-0">
+              <span className="text-[12px] text-text-dim">
+                {project.month} · {project.year}
               </span>
-            ))}
-          </div>
 
-          <div className="border-t border-border-subtle my-6" />
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:inline text-[11px] text-text-dimmer border border-border-subtle rounded-[4px] px-1.5 py-[1px]">
+                  esc
+                </span>
+                <button
+                  type="button"
+                  onClick={close}
+                  aria-label="Close project details"
+                  className="p-1 text-text-dim hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
 
-          <p className="text-[15px] font-[500] text-text-primary mb-2">Find out more</p>
+            {/* Scrollable body */}
+            <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-7">
+              <h2 className="font-sans text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] text-text-primary">
+                {project.name}
+              </h2>
 
-          <p className="text-[14px] text-text-secondary leading-[1.7]">
-            Curious about the details, decisions, or what I&apos;d build next?{' '}
-            <a
-              href="mailto:ayushmanjaiswal199@gmail.com"
-              className="underline underline-offset-[3px] text-text-secondary hover:text-text-primary transition-colors"
-            >
-              Let&apos;s talk.
-            </a>
-          </p>
+              <p className="text-[13.5px] text-text-secondary leading-[1.75] mt-2.5">
+                {project.description}
+              </p>
 
-          <div className="flex gap-3 mt-4 pb-1">
-            <a href={project.github} target="_blank" rel="noreferrer">
-              <Github size={16} className="text-text-dimmer hover:text-text-secondary transition-colors cursor-pointer" />
-            </a>
-            <a href={project.live} target="_blank" rel="noreferrer">
-              <ExternalLink size={16} className="text-text-dimmer hover:text-text-secondary transition-colors cursor-pointer" />
-            </a>
-          </div>
-        </div>
-      </div>
+              {/* Action buttons */}
+              <div className="flex flex-wrap items-center gap-2.5 mt-5">
+                <a
+                  href={project.live}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-text-primary text-page hover:opacity-85 rounded-[6px] px-3.5 py-1.5 text-[12.5px] font-medium transition-opacity"
+                >
+                  <span>Visit Live</span>
+                  <ExternalLink size={13} />
+                </a>
+                <a
+                  href={project.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-surface border border-border-tag hover:border-text-dim text-text-primary rounded-[6px] px-3.5 py-1.5 text-[12.5px] transition-colors"
+                >
+                  <Github size={13} />
+                  <span>Source Code</span>
+                </a>
+              </div>
+
+              <div className="border-t border-border-subtle my-6" />
+
+              <p className="font-sans text-[14px] font-bold tracking-[-0.02em] text-text-primary mb-3.5">
+                The work
+              </p>
+              <ul className="space-y-3">
+                {project.bullets.map((bullet, i) => (
+                  <li key={i} className="flex gap-3 text-[13px] text-text-secondary leading-[1.65]">
+                    <span className="text-text-dim mt-[1px] shrink-0">→</span>
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="font-sans text-[14px] font-bold tracking-[-0.02em] text-text-primary mt-7 mb-3">
+                Stack
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {project.tech.map((t) => (
+                  <span
+                    key={t}
+                    className="text-[11.5px] text-text-muted bg-surface border border-border-tag rounded-full px-3 py-[3px]"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <div className="border-t border-border-subtle my-7" />
+
+              <p className="font-sans text-[14px] font-bold tracking-[-0.02em] text-text-primary mb-1.5">
+                Find out more
+              </p>
+              <p className="text-[13px] text-text-secondary leading-[1.7]">
+                Curious about the details, decisions, or what I&apos;d build next?{' '}
+                <a
+                  href="mailto:ayushmanjaiswal199@gmail.com"
+                  className="underline underline-offset-[3px] text-text-primary hover:text-text-muted transition-colors"
+                >
+                  Let&apos;s talk.
+                </a>
+              </p>
+            </div>
+
+            {/* Sticky footer switcher */}
+            {projects.length > 1 && prevProject && nextProject && (
+              <div className="flex items-center justify-between px-6 sm:px-8 py-3.5 border-t border-border-subtle bg-surface/60 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onSelect(prevProject)}
+                  className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  ← {prevProject.name}
+                </button>
+                <span className="text-[11.5px] text-text-dimmer">
+                  {currentIndex + 1} / {projects.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelect(nextProject)}
+                  className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  {nextProject.name} →
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </aside>
     </div>
   )
 }
