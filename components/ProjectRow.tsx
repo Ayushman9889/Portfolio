@@ -35,11 +35,11 @@ export default function ProjectRow({ project, onClick }: ProjectRowProps) {
           target="_blank"
           rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="text-[12.5px] text-text-primary hover:underline underline-offset-[3px] transition-colors"
+          className="text-[12.5px] text-text-primary hover:underline underline-offset-[3px] transition-colors min-w-0 truncate"
         >
           {formatHost(project.live)} →
         </a>
-        <span className="text-[12px] text-text-dim group-hover:text-text-primary transition-colors">
+        <span className="text-[12px] text-text-dim group-hover:text-text-primary transition-colors shrink-0">
           Details →
         </span>
       </div>

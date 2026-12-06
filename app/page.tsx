@@ -258,59 +258,48 @@ export default function Home() {
         <span>{theme === 'light' ? 'Ink' : 'Paper'}</span>
       </button>
 
-      <div className="max-w-content mx-auto px-5 sm:px-6 md:px-10 py-14 sm:py-16">
+      <div className="max-w-content mx-auto px-5 sm:px-6 md:px-10 pt-8 pb-16 sm:py-14 lg:py-16">
 
-        <header className="pb-5 border-b border-border-subtle space-y-3 lg:space-y-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+        <header className="pb-5 border-b border-border-subtle">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
               <span className="font-sans text-[14px] font-semibold tracking-[-0.02em] text-text-primary">
                 Ayushman
               </span>
-              <span className="w-[6px] h-[6px] rounded-full bg-[#3a8a3a]" title="Open to Work" />
-              <span className="text-[12px] text-text-dim hidden sm:inline">
+              <span className="w-[6px] h-[6px] rounded-full bg-[#3a8a3a] shrink-0" title="Open to Work" />
+              <span className="text-[12px] text-text-dim hidden sm:inline truncate">
                 · Ghaziabad, UP · Open to Work
               </span>
             </div>
-            <div className="flex items-center gap-2.5">
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="text-[12px] text-text-dim hover:text-text-primary transition-colors"
-              >
-                type <span className="font-medium text-text-primary underline underline-offset-[3px]">resume</span> anywhere ↗
-              </a>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-                className="inline-flex lg:hidden items-center gap-1 rounded-full bg-surface border border-border-tag px-2.5 py-[2px] text-[11.5px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-              >
-                <span>◐</span>
-                <span>{theme === 'light' ? 'Ink' : 'Paper'}</span>
-              </button>
-            </div>
+            <a
+              href="/resume.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[12px] text-text-dim hover:text-text-primary transition-colors shrink-0"
+            >
+              <span className="hidden lg:inline">type </span>
+              <span className="font-medium text-text-primary underline underline-offset-[3px]">resume</span>
+              <span className="hidden lg:inline"> anywhere</span> ↗
+            </a>
           </div>
-
-          <nav aria-label="Mobile section navigation" className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-text-dim">
-            {NAV_SECTIONS.map((sec) => (
-              <a
-                key={sec.id}
-                href={`#${sec.id}`}
-                className={`transition-colors ${
-                  activeSection === sec.id
-                    ? 'text-text-primary font-medium'
-                    : 'hover:text-text-primary'
-                }`}
-              >
-                {sec.label}
-              </a>
-            ))}
-          </nav>
+          <p className="text-[11.5px] text-text-dim mt-1 sm:hidden">
+            Ghaziabad, UP · Open to Work
+          </p>
         </header>
 
-        <section id="intro" className="pt-8 mb-[52px]">
-          <div className="w-[92px] h-[92px] rounded-full overflow-hidden border border-border-subtle bg-surface mb-6">
+        <section id="intro" className="relative pt-7 sm:pt-8 mb-10 sm:mb-[52px]">
+          {/* Theme toggle below header line on phone & tablet (icon-only on phone) */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            className="lg:hidden absolute top-4 right-0 inline-flex items-center gap-1.5 rounded-full bg-surface border border-border-tag hover:border-text-dim px-2.5 py-1 text-[12px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+          >
+            <span className="text-[12px] leading-none">◐</span>
+            <span>{theme === 'light' ? 'Ink' : 'Paper'}</span>
+          </button>
+
+          <div className="w-[76px] h-[76px] sm:w-[92px] sm:h-[92px] rounded-full overflow-hidden border border-border-subtle bg-surface mb-5 sm:mb-6">
             <Image
               src="/avatar.png"
               alt="Ayushman"
@@ -344,20 +333,20 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="flex items-center justify-between mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
             <button
               type="button"
               onClick={copyEmail}
               title="Copy ayushmanjaiswal199@gmail.com"
-              className="text-[13px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
+              className="text-left text-[13px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
             >
               {copied ? (
-                <span className="text-[#3a8a3a] font-medium">Copied ✓ (ayushmanjaiswal199@gmail.com)</span>
+                <span className="text-[#3a8a3a] font-medium break-all sm:break-normal">Copied ✓ (ayushmanjaiswal199@gmail.com)</span>
               ) : (
                 'Get in touch →'
               )}
             </button>
-            <div className="flex items-center gap-[14px]">
+            <div className="flex items-center gap-[14px] shrink-0">
               <a
                 href="https://github.com/Ayushman9889"
                 target="_blank"
@@ -378,13 +367,15 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="experience" className="mb-[52px]">
+        <section id="experience" className="mb-10 sm:mb-[52px]">
           <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary mb-5">
             Experience
           </h2>
-          {experiences.map((exp) => (
-            <ExperienceRow key={exp.id} experience={exp} />
-          ))}
+          <div className="relative ml-1 pl-5 border-l border-border-subtle space-y-6">
+            {experiences.map((exp) => (
+              <ExperienceRow key={exp.id} experience={exp} />
+            ))}
+          </div>
         </section>
 
         <section id="work" className="mb-[52px]">
@@ -392,14 +383,13 @@ export default function Home() {
             <h2 className="font-sans text-[20px] font-bold tracking-[-0.03em] text-text-primary">
               Work &amp; Projects
             </h2>
-            <a
-              href="https://github.com/Ayushman9889"
-              target="_blank"
-              rel="noreferrer"
-              className="text-[12px] text-text-dim hover:text-text-primary transition-colors"
+            <button
+              type="button"
+              onClick={() => openProject(projects[0])}
+              className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer"
             >
               See all
-            </a>
+            </button>
           </div>
           <div className="space-y-3.5">
             {projects.map((project) => (
@@ -434,7 +424,7 @@ export default function Home() {
                 href={item.profileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group grid grid-cols-[1fr_auto] sm:grid-cols-[185px_1fr_auto] items-center gap-x-4 py-4 border-b border-border-subtle transition-colors"
+                className="group grid grid-cols-[1fr_auto] sm:grid-cols-[185px_1fr_auto] items-center gap-x-3 sm:gap-x-4 py-4 border-b border-border-subtle transition-colors"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -455,7 +445,7 @@ export default function Home() {
                   {item.stat}
                 </p>
 
-                <span className="text-[11.5px] text-text-muted bg-surface border border-border-tag rounded-full px-3 py-[3px] whitespace-nowrap justify-self-end group-hover:border-text-dim transition-colors">
+                <span className="text-[11.5px] text-text-muted bg-surface border border-border-tag rounded-full px-2.5 sm:px-3 py-[3px] whitespace-nowrap justify-self-end group-hover:border-text-dim transition-colors">
                   {item.badge}
                 </span>
               </a>
@@ -492,20 +482,20 @@ export default function Home() {
             full-stack development or AI-integrated products.
           </p>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={copyEmail}
               title="Copy ayushmanjaiswal199@gmail.com"
-              className="text-[13px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
+              className="text-left text-[13px] text-text-primary hover:text-text-muted transition-colors cursor-pointer"
             >
               {copied ? (
-                <span className="text-[#3a8a3a] font-medium">Copied ✓ (ayushmanjaiswal199@gmail.com)</span>
+                <span className="text-[#3a8a3a] font-medium break-all sm:break-normal">Copied ✓ (ayushmanjaiswal199@gmail.com)</span>
               ) : (
                 'Get in touch →'
               )}
             </button>
-            <div className="flex items-center gap-[14px]">
+            <div className="flex items-center gap-[14px] shrink-0">
               <a href="https://github.com/Ayushman9889" target="_blank" rel="noreferrer" aria-label="GitHub">
                 <Github size={15} className="text-text-dim hover:text-text-primary transition-colors" />
               </a>

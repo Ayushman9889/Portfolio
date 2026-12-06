@@ -69,7 +69,7 @@ export default function ProjectPanel({
         {project && (
           <>
             {/* Sticky drawer header */}
-            <div className="flex items-center justify-between px-6 sm:px-8 py-4 border-b border-border-subtle shrink-0">
+            <div className="flex items-center justify-between px-5 sm:px-8 py-4 border-b border-border-subtle shrink-0">
               <span className="text-[12px] text-text-dim">
                 {project.month} · {project.year}
               </span>
@@ -90,7 +90,7 @@ export default function ProjectPanel({
             </div>
 
             {/* Scrollable body */}
-            <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-7">
+            <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-7">
               <h2 className="font-sans text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] text-text-primary">
                 {project.name}
               </h2>
@@ -167,21 +167,21 @@ export default function ProjectPanel({
 
             {/* Sticky footer switcher */}
             {projects.length > 1 && prevProject && nextProject && (
-              <div className="flex items-center justify-between px-6 sm:px-8 py-3.5 border-t border-border-subtle bg-surface/60 shrink-0">
+              <div className="flex items-center justify-between gap-2 px-5 sm:px-8 py-3.5 border-t border-border-subtle bg-surface/60 shrink-0">
                 <button
                   type="button"
                   onClick={() => onSelect(prevProject)}
-                  className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer"
+                  className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer truncate max-w-[40%]"
                 >
                   ← {prevProject.name}
                 </button>
-                <span className="text-[11.5px] text-text-dimmer">
+                <span className="text-[11.5px] text-text-dimmer shrink-0">
                   {currentIndex + 1} / {projects.length}
                 </span>
                 <button
                   type="button"
                   onClick={() => onSelect(nextProject)}
-                  className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer"
+                  className="text-[12px] text-text-dim hover:text-text-primary transition-colors cursor-pointer truncate max-w-[40%] text-right"
                 >
                   {nextProject.name} →
                 </button>

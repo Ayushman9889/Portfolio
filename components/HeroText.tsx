@@ -119,7 +119,7 @@ export default function HeroHeadline() {
   }
 
   return (
-    <h1 className="font-sans text-[24px] sm:text-[28px] leading-[1.2] tracking-[-0.03em] mb-5 min-h-[34px] sm:min-h-[40px]">
+    <h1 className="font-sans text-[22px] sm:text-[26px] md:text-[28px] leading-[1.2] tracking-[-0.03em] mb-5 min-h-[32px] sm:min-h-[40px]">
       {renderVisible()}
       <span
         className="inline-block w-[2px] h-[0.95em] bg-text-primary align-middle ml-[2px]"
